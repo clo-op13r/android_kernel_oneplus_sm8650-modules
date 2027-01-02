@@ -262,6 +262,9 @@ static int spec_sync_create_array(struct fence_create_data *f)
 		goto error_args;
 	}
 
+	if (signal_any)
+		atomic_set(&fence_array->num_pending, 1);
+
 	/* Set the enable signal such that signalling is not done during wait*/
 	set_bit(DMA_FENCE_FLAG_ENABLE_SIGNAL_BIT, &fence_array->base.flags);
 	set_bit(SPEC_FENCE_FLAG_FENCE_ARRAY, &fence_array->base.flags);
@@ -411,6 +414,7 @@ static int spec_sync_bind_array(struct fence_bind_data *sync_bind_info)
 			pr_err("invalid spec fence, ufd:%d o_b_fd:%d ctx:%lld seqno:%lld\n",
 					user_fds[i], sync_bind_info->out_bind_fd,
 					user_fence->context, user_fence->seqno);
+			dma_fence_put(user_fence);
 			ret = -EINVAL;
 			goto bind_invalid;
 		}
