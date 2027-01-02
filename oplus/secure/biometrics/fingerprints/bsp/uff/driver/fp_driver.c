@@ -1188,8 +1188,8 @@ static int fp_remove(oplus_fp_device *pdev) {
 #endif
     if (fp_dev->input) {
         input_unregister_device(fp_dev->input);
+        fp_dev->input = NULL;
     }
-    input_free_device(fp_dev->input);
 
     /* prevent new opens */
     mutex_lock(&device_list_lock);

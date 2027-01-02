@@ -127,14 +127,16 @@ void fp_sendnlmsg(int module, int event, void *data, unsigned int size)
     NETLINK_CB(skb_1).portid = 0;
     NETLINK_CB(skb_1).dst_group = 0;
 
-    if (nlh != NULL) {
-        pr_debug("%s, event_change:%d - %d, out_size:%d\n", __func__, event, g_fingerprint_msg.event, g_fingerprint_msg.out_size);
-        pr_info("%s, module:%d, event:%d\n", __func__, g_fingerprint_msg.module, g_fingerprint_msg.event);
-        memcpy(NLMSG_DATA(nlh), &g_fingerprint_msg, sizeof(struct fingerprint_message_t));
+    if (nlh == NULL) {
+        kfree_skb(skb_1);
+        return;
     }
+    pr_debug("%s, event_change:%d - %d, out_size:%d\n", __func__, event, g_fingerprint_msg.event, g_fingerprint_msg.out_size);
+    pr_info("%s, module:%d, event:%d\n", __func__, g_fingerprint_msg.module, g_fingerprint_msg.event);
+    memcpy(NLMSG_DATA(nlh), &g_fingerprint_msg, sizeof(struct fingerprint_message_t));
 
     ret = netlink_unicast(nl_sk, skb_1, g_pid, MSG_DONTWAIT);
-    if (!ret) {
+    if (ret < 0) {
         pr_err("%s, send msg from kernel to userspace failed ret 0x%x\n", __func__, ret);
     }
 }
