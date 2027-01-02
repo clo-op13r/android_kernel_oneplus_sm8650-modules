@@ -10205,7 +10205,7 @@ static int oplus_comm_register_lcd_notify(struct oplus_chg_comm *chip)
 #endif
 			chip->active_panel, &oplus_comm_panel_notifier_callback,
 			chip);
-		if (!cookie) {
+		if (IS_ERR_OR_NULL(cookie)) {
 			chg_err("Unable to register chg_panel_notifier\n");
 			return -EINVAL;
 		} else {
@@ -10230,7 +10230,7 @@ static int oplus_comm_register_lcd_notify(struct oplus_chg_comm *chip)
 #endif
 				chip->active_panel_sec, &oplus_comm_panel_notifier_callback,
 				chip);
-			if (!cookie) {
+			if (IS_ERR_OR_NULL(cookie)) {
 				chg_err("Unable to register sec chg_panel_notifier\n");
 				return -EINVAL;
 			} else {
