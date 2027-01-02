@@ -72,6 +72,7 @@ static int load_app(struct qseecom_compat_context *cxt, const char *app_name)
 	ret = IQSEEComCompatAppLoader_lookupTA(cxt->app_loader,
 		app_name, strlen(app_name), &cxt->app_controller, &arch_type);
 	if (!ret) {
+		cxt->app_arch = (uint8_t)arch_type;
 		pr_info("app %s exists\n", app_name);
 		return ret;
 	}
