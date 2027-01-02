@@ -82,7 +82,8 @@ bool wakeup_shrink_slabd(gfp_t gfp_mask, int nid,
 	asp.shrink_slabd_memcg = memcg;
 	asp.priority = priority;
 	asp.shrink_slabd_runnable = 1;
-	css_get(&memcg->css);
+	if (memcg)
+		css_get(&memcg->css);
 	mutex_unlock(&async_shrink_slab_mutex);
 
 	wake_up_interruptible(&shrink_slabd_wait);
@@ -173,7 +174,8 @@ static int kshrink_slabd_func(void *p)
 		mutex_unlock(&async_shrink_slab_mutex);
 
 		shrink_slab(gfp_mask, nid, memcg, priority);
-		css_put(&memcg->css);
+		if (memcg)
+			css_put(&memcg->css);
 		set_task_reclaim_state(current, NULL);
 	}
 	current->flags &= ~(PF_MEMALLOC | PF_KSWAPD);
@@ -246,6 +248,8 @@ static int __init shrink_async_init(void)
 static void __exit shrink_async_exit(void)
 {
 	unregister_shrink_async_vendor_hooks();
+	if (!IS_ERR_OR_NULL(shrink_slabd_tsk))
+		kthread_stop(shrink_slabd_tsk);
 
 	pr_info("shrink_async exit succeed!\n");
 

@@ -639,6 +639,7 @@ static const struct proc_ops proc_mask_kswapd_reclaim_ops = {
 
 static void create_mask_reclaim_proc(void)
 {
+	proc_mkdir("oplus_mem", NULL);
 	mask_reclaim_entry = proc_create("oplus_mem/costly_alloc_mask_reclaim",
 			0660, NULL, &proc_mask_reclaim_ops);
 
