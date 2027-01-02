@@ -187,6 +187,7 @@ static void nfc_vbat_monitor_workqueue_handler(struct work_struct *work)
 	if (ret_value > 10) {
 		pr_err("%s: battery capacity %d exceeds threshold, skip recovery\n",
 		__func__, ret_value);
+		enable_irq(nfc_dev->nfc_vbat_monitor.irq_num);
 		return;
 	}
 	nfc_dev->nfc_disable_intr(nfc_dev);
@@ -220,8 +221,10 @@ int nfc_vbat_monitor_init_workqueue(struct nfc_vbat_monitor *nfc_vbat_monitor)
 	nfc_vbat_monitor->wq =
 		alloc_workqueue(NFC_VBAT_MONITOR_WORKQUEUE_NAME, WQ_PERCPU, 0);
 
-	if (!nfc_vbat_monitor->wq)
+	if (!nfc_vbat_monitor->wq) {
 		pr_err("%s: failed to allocate workqueue\n", __func__);
+		return -ENOMEM;
+	}
 	INIT_WORK(&nfc_vbat_monitor->work, nfc_vbat_monitor_workqueue_handler);
 	pr_debug("%s: allocated workqueue\n", __func__);
 	return 0;
@@ -287,17 +290,19 @@ int nfc_vbat_monitor_init(struct nfc_dev *nfc_dev,
 		spin_lock_init(
 			&nfc_dev->nfc_vbat_monitor.nfc_vbat_monitor_enabled_lock);
 		nfc_dev->nfc_vbat_monitor.vbat_monitor_status = false;
+		ret = nfc_vbat_monitor_init_workqueue(&nfc_dev->nfc_vbat_monitor);
+		if (ret) {
+			pr_err("%s: nfc_gpio workqueue init failed\n", __func__);
+			break;
+		}
 		ret = request_irq(nfc_dev->nfc_vbat_monitor.irq_num,
 				nfc_vbat_monitor_irq_handler,
 				IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
 				nfc_dev->i2c_dev.client->name, nfc_dev);
 		if (ret) {
 			pr_err("%s: irq request failed\n", __func__);
-			break;
-		}
-		ret = nfc_vbat_monitor_init_workqueue(&nfc_dev->nfc_vbat_monitor);
-		if (ret) {
-			pr_err("%s: nfc_gpio workqueue init failed\n", __func__);
+			destroy_workqueue(nfc_dev->nfc_vbat_monitor.wq);
+			nfc_dev->nfc_vbat_monitor.wq = NULL;
 			break;
 		}
 		return 0;

@@ -831,12 +831,16 @@ int nfc_i2c_dev_remove(struct i2c_client *client)
 		pr_err("NxpDrv: %s: device doesn't exist anymore\n", __func__);
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0))
 		return -ENODEV;
+#else
+		return;
 #endif
 	}
 	if (nfc_dev->dev_ref_count > 0) {
 		pr_err("NxpDrv: %s: device already in use\n", __func__);
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0))
 		return -EBUSY;
+#else
+		return;
 #endif
 	}
 
@@ -851,8 +855,13 @@ int nfc_i2c_dev_remove(struct i2c_client *client)
 	device_init_wakeup(&client->dev, false);
 	free_irq(client->irq, nfc_dev);
 //#if IS_ENABLED(CONFIG_NXP_NFC_VBAT_MONITOR)
-	if (gpio_is_valid(nfc_dev->nfc_vbat_monitor.irq_num)) {
-    	free_irq(nfc_dev->nfc_vbat_monitor.irq_num, nfc_dev);
+	if (nfc_dev->nfc_vbat_monitor.irq_num > 0) {
+		free_irq(nfc_dev->nfc_vbat_monitor.irq_num, nfc_dev);
+	}
+	if (nfc_dev->nfc_vbat_monitor.wq) {
+		cancel_work_sync(&nfc_dev->nfc_vbat_monitor.work);
+		destroy_workqueue(nfc_dev->nfc_vbat_monitor.wq);
+		nfc_dev->nfc_vbat_monitor.wq = NULL;
 	}
 //#endif /* CONFIG_NXP_NFC_VBAT_MONITOR */
 	nfc_misc_unregister(nfc_dev, DEV_COUNT);
@@ -887,7 +896,7 @@ int nfc_i2c_dev_suspend(struct device *device)
 			i2c_dev->irq_wake_up = true;
 	}
 //#if IS_ENABLED(CONFIG_NXP_NFC_VBAT_MONITOR)
-    if (gpio_is_valid(nfc_dev->nfc_vbat_monitor.irq_num)) {
+    if ((nfc_dev->nfc_vbat_monitor.irq_num > 0)) {
         if (enable_irq_wake(nfc_dev->nfc_vbat_monitor.irq_num) != 0) {
             pr_err("%s: vbat irq wake enabled failed\n", __func__);
         }
@@ -916,7 +925,7 @@ int nfc_i2c_dev_resume(struct device *device)
 			i2c_dev->irq_wake_up = false;
 	}
 //#if IS_ENABLED(CONFIG_NXP_NFC_VBAT_MONITOR)
-    if (gpio_is_valid(nfc_dev->nfc_vbat_monitor.irq_num)) {
+    if ((nfc_dev->nfc_vbat_monitor.irq_num > 0)) {
         if (disable_irq_wake(nfc_dev->nfc_vbat_monitor.irq_num) != 0) {
             pr_err("%s: vbat irq wake disabled failed\n", __func__);
         }
