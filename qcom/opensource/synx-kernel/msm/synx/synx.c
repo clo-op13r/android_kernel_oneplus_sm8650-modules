@@ -498,7 +498,7 @@ int synx_native_signal_fence(struct synx_coredata *synx_obj,
 	if (status != SYNX_STATE_SIGNALED_SUCCESS)
 		dma_fence_set_error(synx_obj->fence, -status);
 
-	dma_fence_signal_locked(synx_obj->fence); rc = 0;
+	rc = dma_fence_check_and_signal_locked(synx_obj->fence) ? -EINVAL : 0;
 	if (rc)
 		dprintk(SYNX_ERR,
 			"signaling fence %pK failed=%d\n",

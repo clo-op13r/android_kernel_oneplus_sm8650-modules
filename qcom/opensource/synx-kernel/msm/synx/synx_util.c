@@ -300,7 +300,7 @@ int synx_util_cleanup_merged_fence(struct synx_coredata *synx_obj, int status)
 				dma_fence_set_error(array->fences[i],
 					-SYNX_STATE_SIGNALED_CANCEL);
 
-				dma_fence_signal(array->fences[i]); rc = 0;
+				rc = dma_fence_check_and_signal(array->fences[i]) ? -EINVAL : 0;
 				if (rc)
 					dprintk(SYNX_ERR,
 						"signaling child fence %pK failed=%d\n",
@@ -396,7 +396,7 @@ void synx_util_object_destroy(struct synx_coredata *synx_obj)
 				dma_fence_set_error(synx_obj->fence,
 					-SYNX_STATE_SIGNALED_CANCEL);
 
-				dma_fence_signal_locked(synx_obj->fence); rc = 0;
+				rc = dma_fence_check_and_signal_locked(synx_obj->fence) ? -EINVAL : 0;
 			}
 		}
 		spin_unlock_irqrestore(dma_fence_spinlock(synx_obj->fence), flags);
