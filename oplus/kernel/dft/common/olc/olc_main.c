@@ -52,7 +52,7 @@ struct exception_node {
 struct flow_control_param {
     u64 last_event;
     u32 interval_second;
-    struct mutex lock;
+    spinlock_t lock;
     struct list_head exception_list;
 };
 
@@ -151,34 +151,37 @@ static int olc_netlink_get_record(struct sk_buff *skb, struct genl_info *info)
 
     payload_head.num_elements = 0;
     payload_head.element_size = sizeof(struct exception_element);
-    mutex_lock(&flow_control.lock);
-    list_for_each_entry(node, &flow_control.exception_list, list)
     {
-        payload_head.num_elements++;
-    }
-
-    if (nla_put(msg, OLC_ATTR_STATISTIC_DATA, sizeof(struct statistic_header), &payload_head) != 0)
-    {
-        pr_err("[olc] nla_put payload_head failed. \n");
-        genlmsg_cancel(msg, msg_head);
-        nlmsg_free(msg);
-        mutex_unlock(&flow_control.lock);
-        return -EMSGSIZE;
-    }
-
-    list_for_each_entry(node, &flow_control.exception_list, list)
-    {
-        if (nla_put(msg, OLC_ATTR_STATISTIC_DATA, sizeof(struct exception_element), &node->data) != 0)
+        unsigned long irqflags;
+        spin_lock_irqsave(&flow_control.lock, irqflags);
+        list_for_each_entry(node, &flow_control.exception_list, list)
         {
-            pr_err("[olc] nla_put exception_element failed. \n");
+            payload_head.num_elements++;
+        }
+
+        if (nla_put(msg, OLC_ATTR_STATISTIC_DATA, sizeof(struct statistic_header), &payload_head) != 0)
+        {
+            pr_err("[olc] nla_put payload_head failed. \n");
             genlmsg_cancel(msg, msg_head);
             nlmsg_free(msg);
-            mutex_unlock(&flow_control.lock);
+            spin_unlock_irqrestore(&flow_control.lock, irqflags);
             return -EMSGSIZE;
         }
-        node->data.dropped = 0;
+
+        list_for_each_entry(node, &flow_control.exception_list, list)
+        {
+            if (nla_put(msg, OLC_ATTR_STATISTIC_DATA, sizeof(struct exception_element), &node->data) != 0)
+            {
+                pr_err("[olc] nla_put exception_element failed. \n");
+                genlmsg_cancel(msg, msg_head);
+                nlmsg_free(msg);
+                spin_unlock_irqrestore(&flow_control.lock, irqflags);
+                return -EMSGSIZE;
+            }
+            node->data.dropped = 0;
+        }
+        spin_unlock_irqrestore(&flow_control.lock, irqflags);
     }
-    mutex_unlock(&flow_control.lock);
 
     genlmsg_end(msg, msg_head);
     return genlmsg_reply(msg, info);
@@ -277,7 +280,7 @@ static int flow_control_init(void)
 {
     memset(&flow_control, 0, sizeof(flow_control));
     flow_control.interval_second = DEFAULT_REPORT_INTERVAL_SECONDS;
-    mutex_init(&flow_control.lock);
+    spin_lock_init(&flow_control.lock);
     INIT_LIST_HEAD(&flow_control.exception_list);
     return 0;
 }
@@ -287,11 +290,11 @@ static int flow_control_check(int exp_id)
     int ret = -1;
     struct exception_node *node = NULL;
     int found = 0;
-    gfp_t flags;
+    unsigned long irq_flags;
 
     // FIXME: need to free node sometimes
     flow_control.last_event = jiffies;
-    mutex_lock(&flow_control.lock);
+    spin_lock_irqsave(&flow_control.lock, irq_flags);
     list_for_each_entry(node, &flow_control.exception_list, list)
     {
         if (node->data.exception_id == exp_id)
@@ -314,19 +317,11 @@ static int flow_control_check(int exp_id)
     if (!found)
     {
         ret = (enabled == 1)?0:-1;
-        if (in_atomic() || irqs_disabled() || in_interrupt())
-        {
-            flags = GFP_ATOMIC;
-        }
-        else
-        {
-            flags = GFP_KERNEL;
-        }
-        node = kmalloc(sizeof(struct exception_node), flags);
+        node = kmalloc(sizeof(struct exception_node), GFP_ATOMIC);
         if (node == NULL)
         {
             pr_err("[olc] kmalloc exception:%d node failed.\n", exp_id);
-            mutex_unlock(&flow_control.lock);
+            spin_unlock_irqrestore(&flow_control.lock, irq_flags);
             return ret;
         }
         node->data.exception_id = exp_id;
@@ -334,7 +329,7 @@ static int flow_control_check(int exp_id)
         node->data.expire = jiffies + flow_control.interval_second * HZ;
         list_add(&node->list, &flow_control.exception_list);
     }
-    mutex_unlock(&flow_control.lock);
+    spin_unlock_irqrestore(&flow_control.lock, irq_flags);
 
     return ret;
 }
@@ -343,15 +338,15 @@ static int flow_control_exit(void)
 {
     struct exception_node *node = NULL;
     struct exception_node *next = NULL;
+    unsigned long irq_flags;
 
-    mutex_lock(&flow_control.lock);
+    spin_lock_irqsave(&flow_control.lock, irq_flags);
     list_for_each_entry_safe(node, next, &flow_control.exception_list, list)
     {
         list_del(&node->list);
         kfree(node);
     }
-    mutex_unlock(&flow_control.lock);
-    mutex_destroy(&flow_control.lock);
+    spin_unlock_irqrestore(&flow_control.lock, irq_flags);
 
     return 0;
 }
