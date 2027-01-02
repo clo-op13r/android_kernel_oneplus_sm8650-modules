@@ -242,29 +242,22 @@ static struct file *msm_cvp_fget(unsigned int fd, struct task_struct *task,
 			fmode_t mask, unsigned int refs)
 {
 	struct files_struct *files = task->files;
-	struct file *file;
+	struct fdtable *fdt;
+	struct file *file = NULL;
 
 	if (!files)
 		return NULL;
 
 	rcu_read_lock();
-loop:
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 13, 0))
-	file = fcheck_files(files, fd);
-#else
-	file = files_lookup_fd_raw(files, fd);
-#endif
-	if (file) {
-		/* File object ref couldn't be taken.
-		 * dup2() atomicity guarantee is the reason
-		 * we loop to catch the new file (or NULL pointer)
-		 */
-		if (file->f_mode & mask)
-			file = NULL;
-		else if (!file_ref_get(&file->f_ref))
-			goto loop;
-	}
+	fdt = files_fdtable(files);
+	if (fd < fdt->max_fds)
+		file = get_file_rcu(&fdt->fd[fd]);
 	rcu_read_unlock();
+
+	if (file && (file->f_mode & mask)) {
+		fput(file);
+		file = NULL;
+	}
 
 	return file;
 }
@@ -1628,12 +1621,12 @@ static int msm_cvp_map_user_persist_buf(struct msm_cvp_inst *inst,
 				(pbuf->size >= buf->size) ?
 				pbuf->size : buf->size;
 			*iova = pbuf->smem->device_addr + buf->offset;
-			mutex_unlock(&inst->persistbufs.lock);
 			atomic_inc(&pbuf->smem->refcount);
-			dma_buf_put(dma_buf);
 			dprintk(CVP_MEM,
 				"map persist Reuse fd %d, dma_buf %#llx\n",
 				pbuf->fd, pbuf->smem->dma_buf);
+			mutex_unlock(&inst->persistbufs.lock);
+			dma_buf_put(dma_buf);
 			return 0;
 		}
 	}

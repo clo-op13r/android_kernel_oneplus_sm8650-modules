@@ -2294,7 +2294,8 @@ int cvp_dsp_device_init(void)
 	mutex_unlock(&me->tx_lock);
 
 	me->dsp_thread = kthread_run(cvp_dsp_thread, me, tname);
-	if (!me->dsp_thread) {
+	if (IS_ERR_OR_NULL(me->dsp_thread)) {
+		me->dsp_thread = NULL;
 		dprintk(CVP_ERR, "%s create %s fail", __func__, tname);
 		rc = -ECHILD;
 		me->state = DSP_INVALID;
@@ -2320,8 +2321,12 @@ void cvp_dsp_device_exit(void)
 	for (i = 0; i <= CPU2DSP_MAX_CMD; i++)
 		complete_all(&me->completions[i]);
 
+	cvp_unregister_rpmsg_driver(&cvp_dsp_rpmsg_client);
+	if (me->dsp_thread) {
+		kthread_stop(me->dsp_thread);
+		me->dsp_thread = NULL;
+	}
 	mutex_destroy(&me->tx_lock);
 	mutex_destroy(&me->rx_lock);
 	mutex_destroy(&me->driver_name_lock);
-	cvp_unregister_rpmsg_driver(&cvp_dsp_rpmsg_client);
 }

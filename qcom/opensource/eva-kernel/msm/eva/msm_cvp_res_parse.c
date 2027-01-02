@@ -5,6 +5,7 @@
  */
 
 #include <linux/iommu.h>
+#include <linux/qcom-iommu-util.h>
 #include <linux/of.h>
 #include <linux/slab.h>
 #include <linux/sort.h>
@@ -1163,8 +1164,8 @@ static int msm_cvp_populate_context_bank(struct device *dev,
 		goto err_setup_cb;
 	}
 
-	if (cb->domain && cb->domain->cookie_type == IOMMU_COOKIE_NONE)
-		iommu_set_fault_handler(cb->domain,
+	if (cb->domain)
+		qcom_iommu_set_fault_handler(cb->domain,
 			msm_cvp_smmu_fault_handler, (void *)core);
 
 	return 0;

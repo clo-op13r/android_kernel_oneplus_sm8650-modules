@@ -207,7 +207,7 @@ static struct msm_cvp_common_data sm8650_common_data[] = {
 	},
 	{
 		.key = "qcom,sw-power-collapse",
-		.value = 0,
+		.value = 1,
 	},
 	{
 		.key = "qcom,domain-attr-non-fatal-faults",
@@ -236,11 +236,11 @@ static struct msm_cvp_common_data sm8650_common_data[] = {
 	},
 	{
 		.key = "qcom,hw-resp-timeout",
-		.value = 100000,
+		.value = 2000,
 	},
 	{
 		.key = "qcom,dsp-resp-timeout",
-		.value = 100000,
+		.value = 1000,
 	},
 	{
 		.key = "qcom,debug-timeout",
