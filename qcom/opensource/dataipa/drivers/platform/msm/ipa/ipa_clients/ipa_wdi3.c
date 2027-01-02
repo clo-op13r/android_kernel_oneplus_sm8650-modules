@@ -1933,16 +1933,16 @@ int ipa_wdi_cleanup_per_inst(ipa_wdi_hdl_t hdl)
 	struct ipa_wdi_intf_info *entry;
 	struct ipa_wdi_intf_info *next;
 
-	IPA_WDI_DBG("client hdl = %d, Instance = %d\n", hdl,ipa_wdi_ctx_list[hdl]->inst_id);
 	if (hdl < 0 || hdl >= IPA_WDI_INST_MAX) {
-		IPA_WDI_ERR("Invalid Handle %d\n",hdl);
-		 return -EFAULT;
+		IPA_WDI_ERR("Invalid Handle %d\n", hdl);
+		return -EFAULT;
 	}
 
 	if (!ipa_wdi_ctx_list[hdl]) {
 		IPA_WDI_ERR("wdi ctx is not initialized.\n");
 		return -EPERM;
 	}
+	IPA_WDI_DBG("client hdl = %d, Instance = %d\n", hdl, ipa_wdi_ctx_list[hdl]->inst_id);
 
 	if (ipa_wdi_ctx_list[hdl]->wdi_version >= IPA_WDI_1 &&
 		ipa_wdi_ctx_list[hdl]->wdi_version < IPA_WDI_3 &&
@@ -1964,8 +1964,8 @@ int ipa_wdi_cleanup_per_inst(ipa_wdi_hdl_t hdl)
 	mutex_destroy(&ipa_wdi_ctx_list[hdl]->lock);
 	mutex_destroy(&ipa_wdi_ctx_list[hdl]->clk_lock);
 	kfree(ipa_wdi_ctx_list[hdl]);
-	opt_dpath_info[0].ipa_ep_idx_rx = 0;
-	opt_dpath_info[0].ipa_ep_idx_tx = 0;
+	opt_dpath_info[hdl].ipa_ep_idx_rx = 0;
+	opt_dpath_info[hdl].ipa_ep_idx_tx = 0;
 	ipa_wdi_ctx_list[hdl] = NULL;
 	return 0;
 }

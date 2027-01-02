@@ -1629,11 +1629,11 @@ int ipa_setup_sys_pipe(struct ipa_sys_connect_params *sys_in, u32 *clnt_hdl)
 		ipa3_ctx->tx_napi_enable) {
 		if (sys_in->client == IPA_CLIENT_APPS_LAN_PROD) {
 #if (LINUX_VERSION_CODE > KERNEL_VERSION(6, 0, 14))
-			netif_napi_add_tx_weight(&ipa3_ctx->generic_ndev,
+			netif_napi_add_tx_weight(ipa3_ctx->generic_ndev,
 			&ep->sys->napi_tx, tx_completion_func,
 			NAPI_TX_WEIGHT);
 #else
-			netif_tx_napi_add(&ipa3_ctx->generic_ndev,
+			netif_tx_napi_add(ipa3_ctx->generic_ndev,
 			&ep->sys->napi_tx, tx_completion_func,
 			NAPI_TX_WEIGHT);
 
@@ -3012,13 +3012,12 @@ int ipa_register_notifier(void *fn_ptr)
 	struct ipa_notifier_block_data *ipa_notifier_block;
 	if (fn_ptr == NULL)
 		return -EFAULT;
-	spin_lock(&ipa3_ctx->notifier_lock);
-	ipa_notifier_block = (struct ipa_notifier_block_data *)kzalloc(sizeof(struct ipa_notifier_block_data), GFP_KERNEL);
+	ipa_notifier_block = kzalloc(sizeof(*ipa_notifier_block), GFP_KERNEL);
 	if (ipa_notifier_block == NULL) {
 		IPAWANERR("Buffer threshold notifier failure\n");
-		spin_unlock(&ipa3_ctx->notifier_lock);
-		return -EFAULT;
+		return -ENOMEM;
 	}
+	spin_lock(&ipa3_ctx->notifier_lock);
 	ipa_notifier_block->ipa_rmnet_notifier.notifier_call = fn_ptr;
 	list_add(&ipa_notifier_block->entry, &ipa3_ctx->notifier_block_list_head);
 	raw_notifier_chain_register(ipa3_ctx->ipa_rmnet_notifier_list_internal,

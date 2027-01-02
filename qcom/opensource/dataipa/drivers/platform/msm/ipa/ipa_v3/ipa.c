@@ -9124,16 +9124,20 @@ static int ipa3_lan_poll(struct napi_struct *napi, int budget)
 static inline void ipa3_enable_napi_netdev(void)
 {
 	if (ipa3_ctx->lan_rx_napi_enable || ipa3_ctx->tx_napi_enable) {
-		memset(&ipa3_ctx->generic_ndev, 0, sizeof(*(&ipa3_ctx->generic_ndev))); (&ipa3_ctx->generic_ndev)->reg_state = NETREG_DUMMY; INIT_LIST_HEAD(&(&ipa3_ctx->generic_ndev)->napi_list);
-		if(ipa3_ctx->lan_rx_napi_enable) {
+		ipa3_ctx->generic_ndev = alloc_netdev_dummy(0);
+		if (!ipa3_ctx->generic_ndev) {
+			IPAERR("failed to allocate dummy netdev\n");
+			return;
+		}
+		if (ipa3_ctx->lan_rx_napi_enable) {
 #if (LINUX_VERSION_CODE > KERNEL_VERSION(6, 0, 14))
 			netif_napi_add(
-				&ipa3_ctx->generic_ndev,
+				ipa3_ctx->generic_ndev,
 				&ipa3_ctx->napi_lan_rx,
 				ipa3_lan_poll);
 #else
 			netif_napi_add(
-				&ipa3_ctx->generic_ndev,
+				ipa3_ctx->generic_ndev,
 				&ipa3_ctx->napi_lan_rx,
 				ipa3_lan_poll,
 				NAPI_WEIGHT);
@@ -9144,8 +9148,12 @@ static inline void ipa3_enable_napi_netdev(void)
 
 static inline void ipa3_disable_napi_netdev(void)
 {
-	if (ipa3_ctx->lan_rx_napi_enable)
-		netif_napi_del(&ipa3_ctx->napi_lan_rx);
+	if (ipa3_ctx->generic_ndev) {
+		if (ipa3_ctx->lan_rx_napi_enable)
+			netif_napi_del(&ipa3_ctx->napi_lan_rx);
+		free_netdev(ipa3_ctx->generic_ndev);
+		ipa3_ctx->generic_ndev = NULL;
+	}
 }
 
 static u32 get_tx_wrapper_cache_size(u32 cache_size)

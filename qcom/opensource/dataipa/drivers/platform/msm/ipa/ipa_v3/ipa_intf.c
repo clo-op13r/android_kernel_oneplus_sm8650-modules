@@ -472,6 +472,7 @@ static int wlan_msg_process(struct ipa_msg_meta *meta, void *buff)
 						sizeof(mac)) == 0) {
 						IPADBG("clean %d\n", total);
 						list_del(&entry->link);
+						kfree(entry->buff);
 						kfree(entry);
 						break;
 					}
@@ -542,12 +543,11 @@ int ipa_send_msg(struct ipa_msg_meta *meta, void *buff,
 
 	mutex_lock(&ipa3_ctx->msg_lock);
 	list_add_tail(&msg->link, &ipa3_ctx->msg_list);
+	mutex_unlock(&ipa3_ctx->msg_lock);
+
 	/* support for softap client event cache */
 	if (wlan_msg_process(meta, buff))
 		IPAERR_RL("wlan_msg_process failed\n");
-
-	/* unlock only after process */
-	mutex_unlock(&ipa3_ctx->msg_lock);
 	IPA_STATS_INC_CNT(ipa3_ctx->stats.msg_w[meta->msg_type]);
 
 	wake_up(&ipa3_ctx->msg_waitq);

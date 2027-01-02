@@ -186,6 +186,7 @@ int ipa3_uc_client_del_holb_monitor(uint16_t gsi_ch, uint8_t ee)
 	client_idx = ipa3_get_holb_client_idx_by_ch(gsi_ch);
 	if (client_idx == -EINVAL) {
 		IPAERR("Invalid client with GSI chan %d\n", gsi_ch);
+		mutex_unlock(&ipa3_ctx->uc_ctx.holb_monitor.uc_holb_lock);
 		return client_idx;
 	}
 

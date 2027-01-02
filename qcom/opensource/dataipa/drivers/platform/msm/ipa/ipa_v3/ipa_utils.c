@@ -9479,7 +9479,7 @@ int ipa3_cfg_ep_holb(u32 clnt_hdl, const struct ipa_ep_cfg_holb *ep_holb)
 	if (ipa3_ctx->ipa_hw_type >= IPA_HW_v4_5) {
 		ipa3_ctx->ep[clnt_hdl].holb.en = IPA_HOLB_TMR_DIS;
 		ipahal_write_reg_n_fields(IPA_ENDP_INIT_HOL_BLOCK_EN_n,
-			clnt_hdl, ep_holb);
+			clnt_hdl, &ipa3_ctx->ep[clnt_hdl].holb);
 	}
 
 	/* Configure timer */
