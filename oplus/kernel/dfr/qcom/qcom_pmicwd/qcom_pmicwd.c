@@ -359,7 +359,7 @@ static ssize_t pmicwd_config_proc_write(struct file *file, const char __user *bu
 	pmicwd->pmicwd_state = new_state;
 	if(tmp_enable) {
 		pmicwd->wd_task = kthread_create(pmicwd_kthread, pmicwd->pon, "pmicwd");
-		if(pmicwd->wd_task) {
+		if (!IS_ERR(pmicwd->wd_task)) {
 			oplus_qpnp_pon_wd_config(1);
 			wake_up_process(pmicwd->wd_task);
 		} else {
@@ -395,7 +395,7 @@ void set_pmicWd_state(int enable) {
 
 	if(enable) {
 		pmicwd->wd_task = kthread_create(pmicwd_kthread, NULL, "pmicwd");
-		if(pmicwd->wd_task) {
+		if (!IS_ERR(pmicwd->wd_task)) {
 			oplus_qpnp_pon_wd_config(1);
 			wake_up_process(pmicwd->wd_task);
 		} else {
@@ -471,7 +471,7 @@ static ssize_t pmicwd_test_write(struct file *file, const char __user *buf,
 		PWD_INFO("%s: pmicwd test exit!\n", __func__);
 		if(!pmicwd->wd_task) {
 			pmicwd->wd_task = kthread_create(pmicwd_kthread, pmicwd->pon, "pmicwd");
-			if(pmicwd->wd_task) {
+			if (!IS_ERR(pmicwd->wd_task)) {
 				oplus_qpnp_pon_wd_config(1);
 				wake_up_process(pmicwd->wd_task);
 			}
@@ -653,8 +653,10 @@ static int pmicwd_suspend(struct device *dev) {
 	}
 
 	time = (pmicwd->pmicwd_state >> 8) & 0xff;
-	qpnp_pon_wd_pet(pmicwd->pon);
-	setalarm(time - 30, true);
+	if ((pmicwd->pmicwd_state & 0xff) && time > 30) {
+		qpnp_pon_wd_pet(pmicwd->pon);
+		setalarm(time - 30, true);
+	}
 
 	PWD_INFO("pmicwd_suspend enter && enable pet alarm\n");
 	pmicwd_return_injected(PMICWD_INJECT_DEVICE_SUSPEND);
@@ -813,7 +815,7 @@ void pmicwd_init(struct platform_device *pdev) {
 		mutex_init(&pmicwd->wd_task_mutex);
 		#if PMIC_WD_DEFAULT_ENABLE
 		pmicwd->wd_task = kthread_create(pmicwd_kthread, NULL, "pmicwd");
-		if(pmicwd->wd_task) {
+		if (!IS_ERR(pmicwd->wd_task)) {
 			if (get_eng_version() == AGING  || get_eng_version() == HIGH_TEMP_AGING || get_eng_version() == FACTORY) {
 				qpnp_pon_wd_timer(PMIC_WD_DEFAULT_TIMEOUT, PON_POWER_OFF_WARM_RESET);
 			} else {
