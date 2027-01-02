@@ -722,7 +722,7 @@ dev)){DATARMNET68d84e7b98[DATARMNETf8de7cb644]++;dev_core_stats_rx_dropped_inc(
 skb->dev);
 #if (KERNEL_VERSION((0xd03+244-0xdf1), 9, (0xd2d+202-0xdf7)) <= \
 LINUX_VERSION_CODE)
-rps_input_queue_head_incr(DATARMNETe95ad852b4);/* softnet_data.dropped removed in 7.3 */
+rps_input_queue_head_incr(DATARMNETe95ad852b4);numa_drop_add(&DATARMNETe95ad852b4->drop_counters, 1);
 #else
 input_queue_head_incr(DATARMNETe95ad852b4);DATARMNETe95ad852b4->dropped++;
 #endif

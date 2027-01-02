@@ -210,8 +210,10 @@ static void rmnet_create_pid_bps_resp(struct rmnet_core_pid_bps_resp
 			/* numerator gets assigned the quotient */
 			/* Since do_div takes the numerator as a reference, */
 			/* a tmp_bits is used*/
-			do_div(tmp_bits, RMNET_GENL_NSEC_TO_SEC(time_diff_ns));
-			node_p->tx_bps = tmp_bits;
+			if (RMNET_GENL_NSEC_TO_SEC(time_diff_ns) > 0) {
+				do_div(tmp_bits, RMNET_GENL_NSEC_TO_SEC(time_diff_ns));
+				node_p->tx_bps = tmp_bits;
+			}
 
 			if (node_p->sched_boost_remaining_ms >=
 			    RMNET_GENL_SEC_TO_MSEC(RMNET_QUERY_PERIOD_SEC)) {
