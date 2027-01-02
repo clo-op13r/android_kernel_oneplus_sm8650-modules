@@ -940,7 +940,7 @@ static int modify_dma_buf_addr(struct spcom_channel *ch, void *buf,
 	for (i = 0 ; i < ARRAY_SIZE(ch->dmabuf_array) ; i++) {
 		if (ch->dmabuf_array[i].handle == dma_buf) {
 			if (ch->dmabuf_array[i].attach != NULL) {
-				dma_buf_unmap_attachment(ch->dmabuf_array[i].attach,
+				dma_buf_unmap_attachment_unlocked(ch->dmabuf_array[i].attach,
 						ch->dmabuf_array[i].sg, DMA_BIDIRECTIONAL);
 				dma_buf_detach(dma_buf, ch->dmabuf_array[i].attach);
 			}
@@ -1263,12 +1263,14 @@ static int spcom_handle_unlock_ion_buf_command(struct spcom_channel *ch,
 
 	spcom_pr_dbg("Unlock ion buf ch [%s] fd [%d]\n", ch->name, fd);
 
-	dma_buf = dma_buf_get(fd);
-	if (IS_ERR_OR_NULL(dma_buf)) {
-		spcom_pr_err("fail to get dma buf handle\n");
-		return -EINVAL;
+	if (fd != (int) SPCOM_ION_FD_UNLOCK_ALL) {
+		dma_buf = dma_buf_get(fd);
+		if (IS_ERR_OR_NULL(dma_buf)) {
+			spcom_pr_err("fail to get dma buf handle\n");
+			return -EINVAL;
+		}
+		dma_buf_put(dma_buf);
 	}
-	dma_buf_put(dma_buf);
 
 	/* shared buf unlock doesn't involve any rx/tx data to SP. */
 	mutex_lock(&ch->lock);
@@ -2385,8 +2387,8 @@ static int spcom_send_message(void *arg, void *buffer, bool is_modified)
 	if (ret)
 		spcom_pr_err("Tx failed: ch [%s], err [%d], timeout [%d]ms\n",
 			ch_name, ret, timeout_msec);
-
-	ret = msg_buf_sz;
+	else
+		ret = msg_buf_sz;
 
 send_message_err:
 
@@ -2866,12 +2868,14 @@ static int spcom_ioctl_handle_unlock_dmabuf_command(struct spcom_ioctl_dmabuf_lo
 	if (!ch)
 		return -ENODEV;
 
-	dma_buf = dma_buf_get(fd);
-	if (IS_ERR_OR_NULL(dma_buf)) {
-		spcom_pr_err("Failed to get dma buf handle, fd [%d]\n", fd);
-		return -EINVAL;
+	if (!unlock_all) {
+		dma_buf = dma_buf_get(fd);
+		if (IS_ERR_OR_NULL(dma_buf)) {
+			spcom_pr_err("Failed to get dma buf handle, fd [%d]\n", fd);
+			return -EINVAL;
+		}
+		dma_buf_put(dma_buf);
 	}
-	dma_buf_put(dma_buf);
 
 	mutex_lock(&ch->lock);
 
@@ -3677,7 +3681,7 @@ static int spcom_rpdev_cb(struct rpmsg_device *rpdev,
 	}
 	ch = dev_get_drvdata(&rpdev->dev);
 	if (!ch) {
-		spcom_pr_err("%s: invalid ch\n", ch->name);
+		spcom_pr_err("invalid ch\n");
 		return -EINVAL;
 	}
 	if (len > SPCOM_RX_BUF_SIZE || len <= 0) {
@@ -3996,9 +4000,9 @@ static int spcom_remove(struct platform_device *pdev)
 		list_del(&rx_item->list);
 		if (!rx_item) {
 			spcom_pr_err("empty entry in pending rx list\n");
-			spin_lock_irqsave(&spcom_dev->rx_lock, flags);
 			continue;
 		}
+		kfree(rx_item->rpmsg_rx_buf);
 		kfree(rx_item);
 	}
 	spin_unlock_irqrestore(&spcom_dev->rx_lock, flags);

@@ -489,7 +489,7 @@ static int spss_handle_set_fw_and_apps_cmac(struct spss_ioc_set_fw_and_apps_cmac
 
 	/* copy the saved cmacs from user buffer to loacl variable */
 	ret = copy_from_user(fw_and_apps_cmacs, cmac_buf_ptr, cmac_buf_size);
-	if (ret < 0) {
+	if (ret) {
 		pr_err("copy_from_user() from cmac_buf_ptr failed.\n");
 		return -EFAULT;
 	}
@@ -1289,7 +1289,7 @@ static int spss_remove(struct platform_device *pdev)
 	spss_utils_destroy_chardev();
 	spss_destroy_sysfs(spss_dev);
 
-	if (!iar_notif_handle && !iar_nb)
+	if (iar_notif_handle && iar_nb)
 		qcom_unregister_ssr_notifier(iar_notif_handle, iar_nb);
 
 	kfree(iar_nb);
