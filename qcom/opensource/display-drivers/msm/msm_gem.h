@@ -89,6 +89,7 @@ struct msm_gem_object {
 	struct drm_gem_object base;
 
 	uint32_t flags;
+	uint32_t last_cpu_prep_op;
 
 	/**
 	 * Advice: are the backing pages purgeable?
