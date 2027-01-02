@@ -9,6 +9,7 @@
 #include <linux/dma-direction.h>
 #include <linux/of_platform.h>
 #include <linux/iommu.h>
+#include <linux/qcom-iommu-util.h>
 #include <linux/slab.h>
 #include <linux/dma-mapping.h>
 #include <linux/of_address.h>
@@ -5326,10 +5327,9 @@ static int cam_populate_smmu_context_banks(struct device *dev,
 		goto cb_init_fail;
 	}
 	if (cb->io_support && cb->domain) {
-		if (cb->domain->cookie_type == IOMMU_COOKIE_NONE)
-			iommu_set_fault_handler(cb->domain,
-				cam_smmu_iommu_fault_handler,
-				(void *)cb->name[0]);
+		qcom_iommu_set_fault_handler(cb->domain,
+			cam_smmu_iommu_fault_handler,
+			(void *)cb->name[0]);
 
 		num_fault_props = of_property_count_strings(dev->of_node, "qcom,iommu-faults");
 		if (num_fault_props > 0) {
