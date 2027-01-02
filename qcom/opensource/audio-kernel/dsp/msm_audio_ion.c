@@ -428,7 +428,7 @@ void msm_audio_delete_fd_entry(void *handle, int handle_fd)
 	struct msm_audio_fd_data *msm_audio_fd_data = NULL;
 	struct list_head *ptr, *next;
 
-	if (!handle || !handle_fd) {
+	if (!handle || handle_fd < 0) {
 		pr_err("%s Invalid handle or fd\n", __func__);
 		return;
 	}
@@ -738,7 +738,7 @@ static long msm_audio_ion_ioctl(struct file *file, unsigned int ioctl_num,
 	pr_debug("%s ioctl num %u\n", __func__, ioctl_num);
 	switch (ioctl_num) {
 	case IOCTL_MAP_PHYS_ADDR:
-		iosys_vmap = kzalloc(sizeof(struct msm_audio_fd_data), GFP_KERNEL);
+		iosys_vmap = kzalloc(sizeof(*iosys_vmap), GFP_KERNEL);
 		if (!iosys_vmap)
 			return -ENOMEM;
 		msm_audio_fd_data = kzalloc((sizeof(struct msm_audio_fd_data)),
@@ -882,7 +882,7 @@ err_cdev:
 err_device:
 	class_destroy(ion_data->ion_class);
 err_class:
-	unregister_chrdev_region(0, MINOR_NUMBER_COUNT);
+	unregister_chrdev_region(ion_data->ion_major, MINOR_NUMBER_COUNT);
 #ifdef OPLUS_ARCH_EXTENDS
 	pr_err("%s failed ret : %d\n", __func__, ret);
 #endif /* OPLUS_ARCH_EXTENDS */
@@ -894,7 +894,7 @@ static int msm_audio_ion_unreg_chrdev(struct msm_audio_ion_private *ion_data)
 	cdev_del(&ion_data->cdev);
 	device_destroy(ion_data->ion_class, ion_data->ion_major);
 	class_destroy(ion_data->ion_class);
-	unregister_chrdev_region(0, MINOR_NUMBER_COUNT);
+	unregister_chrdev_region(ion_data->ion_major, MINOR_NUMBER_COUNT);
 	return 0;
 }
 static int msm_audio_ion_probe(struct platform_device *pdev)

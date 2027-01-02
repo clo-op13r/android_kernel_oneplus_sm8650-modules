@@ -604,20 +604,21 @@ static struct gpr_driver qcom_audio_prm_driver = {
 static int __init audio_prm_module_init(void)
 {
 	int ret;
-	ret = gpr_driver_register(&qcom_audio_prm_driver);
-
-	if (ret)
-		pr_err("%s: gpr driver register failed = %d\n", __func__, ret);
 
 	mutex_init(&g_prm.lock);
+	ret = gpr_driver_register(&qcom_audio_prm_driver);
+	if (ret) {
+		pr_err("%s: gpr driver register failed = %d\n", __func__, ret);
+		mutex_destroy(&g_prm.lock);
+	}
 
 	return ret;
 }
 
 static void __exit audio_prm_module_exit(void)
 {
-	mutex_destroy(&g_prm.lock);
 	gpr_driver_unregister(&qcom_audio_prm_driver);
+	mutex_destroy(&g_prm.lock);
 }
 
 module_init(audio_prm_module_init);

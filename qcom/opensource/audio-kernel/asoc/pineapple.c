@@ -97,6 +97,10 @@ static int dmic_6_7_gpio_cnt;
 extern void extend_codec_i2s_be_dailinks(struct device *dev, struct snd_soc_dai_link *dailink, size_t size);
 #endif
 
+#ifdef OPLUS_ARCH_EXTENDS
+extern void oplus_set_sound_card_init_done(void);
+#endif /* OPLUS_ARCH_EXTENDS */
+
 static void *def_wcd_mbhc_cal(void);
 
 static int msm_rx_tx_codec_init(struct snd_soc_pcm_runtime*);
@@ -2264,6 +2268,9 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 	}
 	dev_info(&pdev->dev, "%s: Sound card %s registered\n",
 		 __func__, card->name);
+#ifdef OPLUS_ARCH_EXTENDS
+	oplus_set_sound_card_init_done();
+#endif /* OPLUS_ARCH_EXTENDS */
 
 	if (wcd_mbhc_cfg.enable_usbc_analog)
 		wcd_mbhc_cfg.swap_gnd_mic = msm_usbc_swap_gnd_mic;
