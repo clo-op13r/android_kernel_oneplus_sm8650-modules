@@ -80,8 +80,11 @@ struct dma_fence *kgsl_timelines_to_fence_array(struct kgsl_device *device,
 
 	array = dma_fence_array_create(count, fences, dma_fence_context_alloc(1), 0);
 
-	if (array)
+	if (array) {
+		if (any)
+			atomic_set(&array->num_pending, 1);
 		return &array->base;
+	}
 
 	ret = -ENOMEM;
 err:
@@ -332,7 +335,7 @@ struct dma_fence *kgsl_timeline_fence_alloc(struct kgsl_timeline *timeline,
 		return ERR_PTR(-ENOENT);
 	}
 
-	dma_fence_init(&fence->base, &timeline_fence_ops,
+	dma_fence_init64(&fence->base, &timeline_fence_ops,
 		&timeline->lock, timeline->context, seqno);
 
 	INIT_LIST_HEAD(&fence->node);
