@@ -4136,13 +4136,13 @@ int fastrpc_dspsignal_wait(struct fastrpc_user *fl,
 	}
 	spin_unlock_irqrestore(&fl->dspsignals_lock, irq_flags);
 	trace_fastrpc_dspsignal("wait", signal_id, s->state, fsig->timeout_usec);
-	if (timeout != 0xffffffff)
+	if (fsig->timeout_usec != FASTRPC_DSPSIGNAL_TIMEOUT_NONE)
 		ret = wait_for_completion_interruptible_timeout(&s->comp, timeout);
 	else
 		ret = wait_for_completion_interruptible(&s->comp);
 	trace_fastrpc_dspsignal("wakeup", signal_id, s->state, fsig->timeout_usec);
 
-	if (ret == 0) {
+	if (ret == 0 && fsig->timeout_usec != FASTRPC_DSPSIGNAL_TIMEOUT_NONE) {
 		dev_dbg(fl->cctx->dev, "Wait for signal %u timed out\n", signal_id);
 		return -ETIMEDOUT;
 	} else if (ret < 0) {
@@ -4350,7 +4350,7 @@ static int fastrpc_invoke_dspsignal(struct fastrpc_user *fl, struct fastrpc_inte
 
 static int fastrpc_multimode_invoke(struct fastrpc_user *fl, char __user *argp)
 {
-	struct fastrpc_enhanced_invoke inv2 ;
+	struct fastrpc_enhanced_invoke inv2 = { 0 };
 	struct fastrpc_ioctl_multimode_invoke invoke;
 	struct fastrpc_internal_control cp = {0};
 	struct fastrpc_internal_dspsignal *fsig = NULL;
@@ -4365,7 +4365,7 @@ static int fastrpc_multimode_invoke(struct fastrpc_user *fl, char __user *argp)
 		return -EFAULT;
 	switch (invoke.req) {
 	case FASTRPC_INVOKE:
-		size = sizeof(struct fastrpc_ioctl_multimode_invoke);
+		size = sizeof(struct fastrpc_invoke);
 		fallthrough;
 	case FASTRPC_INVOKE_ENHANCED:
 		/* nscalars is truncated here to max supported value */
@@ -5843,7 +5843,7 @@ static int fastrpc_cb_probe(struct platform_device *pdev)
 
 	/* Set SMMU context bank, min and max allocation range */
 	if (!of_property_read_u32_array(dev->of_node, "alloc-size-range",
-							smmu_alloc_range, sizeof(smmu_alloc_range))) {
+							smmu_alloc_range, ARRAY_SIZE(smmu_alloc_range))) {
 		smmucb->minallocsize = smmu_alloc_range[0];
 		smmucb->maxallocsize = smmu_alloc_range[1];
 	}
@@ -5932,10 +5932,10 @@ static int fastrpc_cb_probe(struct platform_device *pdev)
 		}
 
 		/* Create genpool using SMMU device */
-		gen_pool = devm_gen_pool_create(smmucb->dev, 0, NUMA_NO_NODE, NULL);
-		if (IS_ERR(gen_pool)) {
-			err = PTR_ERR(gen_pool);
-			dev_err(&pdev->dev, "devm_gen_pool_create failed with err %d", err);
+		gen_pool = gen_pool_create(0, NUMA_NO_NODE);
+		if (!gen_pool) {
+			err = -ENOMEM;
+			dev_err(&pdev->dev, "gen_pool_create failed with err %d", err);
 			goto genpool_create_bail;
 		}
 		/* Add allocated memory to genpool */
