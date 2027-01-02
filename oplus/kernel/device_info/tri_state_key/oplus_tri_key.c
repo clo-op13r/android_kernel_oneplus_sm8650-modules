@@ -157,20 +157,20 @@ int oplus_hall_clear_irq(unsigned int id)
 	switch (id) {
 	case DHALL_0:
 		if (!g_the_chip->dhall_down_ops ||
-			!g_the_chip->dhall_down_ops->enable_irq)
+			!g_the_chip->dhall_down_ops->clear_irq)
 			return -EINVAL;
 		else
 			return g_the_chip->dhall_down_ops->clear_irq();
 
 	case DHALL_1:
 		if (!g_the_chip->dhall_up_ops ||
-			!g_the_chip->dhall_up_ops->enable_irq)
+			!g_the_chip->dhall_up_ops->clear_irq)
 			return -EINVAL;
 		else
 			return g_the_chip->dhall_up_ops->clear_irq();
 	case DHALL_2:
 		if (!g_the_chip->threeaxis_dhall_ops ||
-			!g_the_chip->threeaxis_dhall_ops->enable_irq)
+			!g_the_chip->threeaxis_dhall_ops->clear_irq)
 			return -EINVAL;
 		else
 			return g_the_chip->threeaxis_dhall_ops->clear_irq();
@@ -1603,11 +1603,11 @@ int threeaxis_hall_irq_handler(unsigned int id)
 		return -EINVAL;
 	}
 	starttime = ktime_get();
-	disable_irq(g_the_chip->irq);
+	if (g_the_chip->irq > 0) disable_irq(g_the_chip->irq);
 	TRI_KEY_LOG("%d tri_key:call :%s\n", id, __func__);
 	err = threeaxis_judge_calibration_data(g_the_chip);
 	if (err < 0) {
-		enable_irq(g_the_chip->irq);
+		if (g_the_chip->irq > 0) enable_irq(g_the_chip->irq);
 		return 0;
 	}
 	err = threeaxis_get_data(g_the_chip);
@@ -1629,7 +1629,7 @@ int threeaxis_hall_irq_handler(unsigned int id)
 		tri_healthinfo_report(&g_the_chip->monitor_data, HEALTH_STATE_COUNT, &health_state);
 	}
 
-	enable_irq(g_the_chip->irq);
+	if (g_the_chip->irq > 0) enable_irq(g_the_chip->irq);
 	return 0;
 }
 EXPORT_SYMBOL(threeaxis_hall_irq_handler);
@@ -1938,17 +1938,17 @@ static void trikey_speedup_resume(struct work_struct *work)
 
 	TRI_KEY_LOG("%s call\n", __func__);
 	if (g_the_chip->threeaxis_hall_support) {
-		disable_irq(g_the_chip->irq);
+		if (g_the_chip->irq > 0) disable_irq(g_the_chip->irq);
 		err = threeaxis_judge_calibration_data(g_the_chip);
 		if (err < 0) {
-			enable_irq(g_the_chip->irq);
+			if (g_the_chip->irq > 0) enable_irq(g_the_chip->irq);
 			return;
 		}
 		err = threeaxis_get_data(g_the_chip);
 		threeaxis_judge_interference(g_the_chip);
 		err = threeaxis_get_position(g_the_chip);
 		msleep(10);
-		enable_irq(g_the_chip->irq);
+		if (g_the_chip->irq > 0) enable_irq(g_the_chip->irq);
 	} else {
 		reupdata_threshold(g_the_chip);
 	}
@@ -2806,12 +2806,15 @@ static ssize_t proc_hall_communicate_test_write(struct file *file, const char __
 		return count;
 	}
 
+	if (count >= sizeof(buf))
+		return -EINVAL;
 	ret = copy_from_user(buf, buffer, count);
 	if (ret) {
 		TRI_KEY_ERR("%s: input error.\n", __func__);
 		g_the_chip->communicate_test_cnt = 100;
 		return count;
 	}
+	buf[count] = '\0';
 
 	if (kstrtoint(buf, 10, &tmp)) {
 		TRI_KEY_ERR("%s: kstrtoint error\n", __func__);
@@ -2946,7 +2949,7 @@ static int init_trikey_proc(struct extcon_dev_data *hall_dev)
 	}
 
 	TRI_KEY_ERR("%s: communicate_test create.", __func__);
-	prEntry_tmp = proc_create("communicate_test", 0666, prEntry_trikey,
+	prEntry_tmp = proc_create("communicate_test", 0660, prEntry_trikey,
 		&proc_hall_communicate_test_ops);
 	if (prEntry_tmp == NULL) {
 		ret = -ENOMEM;
@@ -2982,6 +2985,7 @@ static void register_tri_key_dev_work(struct work_struct *work)
 			TRI_KEY_ERR("kzalloc err\n");
 			return;
 		}
+		mutex_init(&chip->mtx);
 		g_the_chip = chip;
 	} else {
 		chip = g_the_chip;
@@ -3359,6 +3363,7 @@ int oplus_register_hall(const char *name, struct dhall_operations *ops,
 			mutex_unlock(&tri_key_mutex);
 			return -ENOMEM;
 		}
+		mutex_init(&chip->mtx);
 		g_the_chip = chip;
 		g_hall_dev = hall_dev;
 	}
