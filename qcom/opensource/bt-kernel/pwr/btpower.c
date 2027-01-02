@@ -572,7 +572,8 @@ static int vreg_enable(struct vreg_data *vreg)
 	pr_debug("%s: vreg_en for : %s\n", __func__, vreg->name);
 
 	if (!vreg->is_enabled) {
-		if (vreg_configure(vreg, false) < 0) {
+		rc = vreg_configure(vreg, false);
+		if (rc < 0) {
 			return rc;
 		}
 		rc = regulator_enable(vreg->reg);
@@ -2413,7 +2414,7 @@ int btpower_access_ctrl(enum plt_pwr_state request)
 		}
 	} else if (request == UWB_RELEASE_ACCESS && grant_state == UWB_HAS_GRANT) {
 		if (grant_pending == BT_WAITING_FOR_GRANT) {
-			if (!pwr_data->reftask_uwb) {
+			if (!pwr_data->reftask_bt) {
 				pr_err("%s: BT service got killed\n", 	__func__);
 			} else {
 				send_signal_to_subsystem(BLUETOOTH, SIGIO_SOC_ACCESS_SIGNAL|(ACCESS_GRANTED+1));
@@ -2631,9 +2632,7 @@ void fmd_set_sdam_bit(unsigned char arg)
 	if (IS_ERR(buf)) {
 		dev_err(devi, "Failed to read fmd_set: %ld\n",
 			PTR_ERR(buf));
-		pr_err("%s: Failed to read SDAM BIT (fmd_set = %d)\n",
-			__func__, buf[0]);
-		kfree(buf);
+
 		return;
 	}
 
@@ -2676,9 +2675,7 @@ void fmd_reboot_on_usb_detection(unsigned char arg)
 	if (IS_ERR(buf)) {
 		dev_err(devi, "Failed to read fmd_chg_pon: %ld\n",
 			PTR_ERR(buf));
-		pr_err("%s: Failed to read fmd_chg_pon = %d\n",
-			__func__, buf[0]);
-		kfree(buf);
+
 		return;
 	}
 
@@ -2721,9 +2718,7 @@ void fmd_write_stop_counter(unsigned char arg)
 	if (IS_ERR(buf)) {
 		dev_err(devi, "Failed to read fmd_cnt2_stop: %ld\n",
 			PTR_ERR(buf));
-		pr_err("%s: Failed to read fmd_cnt2_stop = %d\n",
-			__func__, buf[0]);
-		kfree(buf);
+
 		return;
 	}
 
@@ -2912,6 +2907,7 @@ static long bt_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		if (copy_from_user(&fmdStruct, (char *)arg, sizeof(fmdStruct))) {
 			pr_err("%s: copy to user failed\n", __func__);
 			ret = -EFAULT;
+			break;
 		}
 		ret = perform_fmd_operation();
 		break;
