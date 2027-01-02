@@ -2991,7 +2991,10 @@ err_alloc_aw_haptic:
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
 static void awinic_i2c_remove(struct i2c_client *i2c)
 {
-	struct aw_haptic *aw_haptic = i2c_get_clientdata(i2c);
+	struct haptic_common_data *oh = i2c_get_clientdata(i2c);
+	struct aw_haptic *aw_haptic = oh ? oh->chip_data : NULL;
+	if (!aw_haptic)
+		return;
 
 	aw_dev_info("%s: enter.\n", __func__);
 
