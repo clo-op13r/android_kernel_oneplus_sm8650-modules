@@ -617,6 +617,11 @@ static void lcdinfo_callback(enum panel_event_notifier_tag panel_tag,
 			ssc_interactive_set_blank_mode(panel_tag, SCREEN_OFF);
 		}
 		break;
+	case DRM_PANEL_EVENT_BLANK_LP:
+		if (g_ssc_cxt->report_blank_mode) {
+			ssc_interactive_set_blank_mode(panel_tag, SCREEN_ON);
+		}
+		break;
 	case DRM_PANEL_EVENT_PULSE_MODE:
 		if (g_ssc_cxt->need_lb_algo) {
 			ssc_interactive_set_pulse_mode(notification->notif_data.data);
@@ -993,10 +998,10 @@ static int __init ssc_interactive_init(void)
 sysfs_create_failed:
 	misc_deregister(&ssc_cxt->mdev);
 #if IS_ENABLED(CONFIG_OPLUS_SENSOR_USE_SCREENSHOT_INFO)
-register_screenshot_info_device_failed:
 	if (ssc_cxt->receive_screenshot_info) {
 		misc_deregister(&ssc_cxt->screenshot_info_dev);
 	}
+register_screenshot_info_device_failed:
 #endif /* CONFIG_OPLUS_SENSOR_USE_SCREENSHOT_INFO */
 register_mdevice_failed:
 	kfifo_free(&ssc_cxt->fifo);
