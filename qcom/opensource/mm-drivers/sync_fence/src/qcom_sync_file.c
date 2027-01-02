@@ -427,7 +427,7 @@ static int spec_sync_bind_array(struct fence_bind_data *sync_bind_info)
 
 	clear_bit(DMA_FENCE_FLAG_ENABLE_SIGNAL_BIT, &fence->flags);
 	spin_unlock(dma_fence_spinlock(fence));
-	(void)(&fence_array->base);
+	dma_fence_enable_signaling(&fence_array->base);
 
 	clear_fence_array_tracker(false);
 
