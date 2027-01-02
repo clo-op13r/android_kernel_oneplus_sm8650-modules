@@ -176,7 +176,7 @@ static int devm_pm_runtime_get_sync(struct device *dev)
 {
 	int rc = 0;
 
-	rc = pm_runtime_get_sync(dev);
+	rc = pm_runtime_resume_and_get(dev);
 	if (rc < 0) {
 		d_vpr_e("%s: pm domain get sync failed\n", __func__);
 		return rc;
@@ -897,7 +897,7 @@ static int __enable_power_domains(struct msm_vidc_core *core, const char *name)
 		if (strcmp(pdinfo->name, name))
 			continue;
 
-		rc = pm_runtime_get_sync(pdinfo->genpd_dev);
+		rc = pm_runtime_resume_and_get(pdinfo->genpd_dev);
 		if (rc < 0) {
 			d_vpr_e("%s: failed to get sync: %s\n", __func__, pdinfo->name);
 			return rc;

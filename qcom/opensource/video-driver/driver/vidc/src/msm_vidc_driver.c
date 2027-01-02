@@ -4169,6 +4169,7 @@ void msm_vidc_print_core_info(struct msm_vidc_core *core)
 		inst_unlock(inst, __func__);
 		put_inst(inst);
 	}
+	vfree(instances);
 }
 
 int msm_vidc_smmu_fault_handler(struct iommu_domain *domain,
