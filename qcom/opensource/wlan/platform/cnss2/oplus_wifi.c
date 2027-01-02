@@ -145,7 +145,7 @@ static const char* get_oplus_wifi_value_of_node(struct device_node *of_node, con
 }
 
 static const char* get_dts_info(struct wifi_data *wifi_data, const char* dts_type, const char* dts_name) {
-	const char *name;
+	const char *name = NULL;
 	const char *project_type;
 	struct device_node *child_node;
 	char child_node_name[OPLUS_WIFI_NAME_LENGTH];
@@ -184,10 +184,10 @@ static const char* get_dts_info(struct wifi_data *wifi_data, const char* dts_typ
 						pr_err("get_dts_info find node %s property %s, value: %s\n", child_node->name, dts_name, name);
 					} else {
 						pr_err("get_dts_info not find node %s property %s, try next node\n", child_node->name, dts_name);
-						CNSS_ASSERT(0);
 					}
+					if (node != wifi_data->of_node)
+						of_node_put(node);
 					node = child_node;
-					of_node_put(child_node);
 				} else {
 					pr_err("get_dts_info %s not find chid node %s\n", node->name, child_node_name);
 					break;
@@ -202,6 +202,8 @@ static const char* get_dts_info(struct wifi_data *wifi_data, const char* dts_typ
 		}
 	}
 
+	if (node && node != wifi_data->of_node)
+		of_node_put(node);
 	return name;
 }
 
@@ -219,7 +221,6 @@ static void oplus_wifi_bdf_init(struct wifi_data *wifi_data) {
 		if(bdf_name) {
 			wifi_data->bdf_name_default = bdf_name;
 		}
-		of_node_put(child_node);
 	} else {
 		pr_info("plus_wifi_bdf_init not find node %s\n", OPLUS_WIFI_BDF_NODE);
 	}

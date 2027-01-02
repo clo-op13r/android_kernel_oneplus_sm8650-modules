@@ -1824,7 +1824,7 @@ int cnss_wlfw_qdss_data_send_sync(struct cnss_plat_data *plat_priv, char *file_n
 			goto fail;
 		}
 
-		ret = qmi_txn_wait(&txn, plat_priv->ctrl_params.qmi_timeout);
+		ret = qmi_txn_wait(&txn, msecs_to_jiffies(plat_priv->ctrl_params.qmi_timeout));
 
 		if (ret < 0) {
 			cnss_pr_err("QDSS trace resp wait failed with rc %d\n",
@@ -2008,7 +2008,7 @@ int cnss_wlfw_qdss_dnld_send_sync(struct cnss_plat_data *plat_priv)
 			goto err_send;
 		}
 
-		ret = qmi_txn_wait(&txn, plat_priv->ctrl_params.qmi_timeout);
+		ret = qmi_txn_wait(&txn, msecs_to_jiffies(plat_priv->ctrl_params.qmi_timeout));
 		if (ret < 0) {
 			cnss_pr_err("Failed to wait for response of QDSS download request, err: %d\n",
 				    ret);
@@ -2098,7 +2098,7 @@ static int wlfw_send_qdss_trace_mode_req
 		goto out;
 	}
 
-	rc = qmi_txn_wait(&txn, plat_priv->ctrl_params.qmi_timeout);
+	rc = qmi_txn_wait(&txn, msecs_to_jiffies(plat_priv->ctrl_params.qmi_timeout));
 	if (rc < 0) {
 		cnss_pr_err("QDSS Mode resp wait failed with rc %d\n",
 			    rc);
@@ -2186,7 +2186,7 @@ static int cnss_wlfw_misc_req_send_sync(struct cnss_plat_data *plat_priv,
 		goto end;
 	}
 
-	ret = qmi_txn_wait(&txn, plat_priv->ctrl_params.qmi_timeout);
+	ret = qmi_txn_wait(&txn, msecs_to_jiffies(plat_priv->ctrl_params.qmi_timeout));
 	if (ret < 0) {
 		cnss_pr_err("Failed to wait for resp of MISC_REQ[%d]: %d\n",
 			    type, ret);
@@ -3588,7 +3588,7 @@ static void cnss_wlfw_fw_mem_file_save_ind_cb(struct qmi_handle *qmi_wlfw,
 	event_data->total_size = ind_msg->total_size;
 
 	if (ind_msg->mem_seg_valid) {
-		if (ind_msg->mem_seg_len > QMI_WLFW_MAX_STR_LEN_V01) {
+		if (ind_msg->mem_seg_len > QMI_WLFW_MAX_NUM_MEM_SEG_V01) {
 			cnss_pr_err("Invalid seg len indication\n");
 			goto free_event_data;
 		}

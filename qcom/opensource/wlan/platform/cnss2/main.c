@@ -641,7 +641,7 @@ int cnss_set_feature_list(struct cnss_plat_data *plat_priv,
 	if (unlikely(!plat_priv || feature >= CNSS_MAX_FEATURE_V01))
 		return -EINVAL;
 
-	plat_priv->feature_list |= 1 << feature;
+	plat_priv->feature_list |= BIT_ULL(feature);
 	return 0;
 }
 
@@ -651,7 +651,7 @@ int cnss_clear_feature_list(struct cnss_plat_data *plat_priv,
 	if (unlikely(!plat_priv || feature >= CNSS_MAX_FEATURE_V01))
 		return -EINVAL;
 
-	plat_priv->feature_list &= ~(1 << feature);
+	plat_priv->feature_list &= ~BIT_ULL(feature);
 	return 0;
 }
 
