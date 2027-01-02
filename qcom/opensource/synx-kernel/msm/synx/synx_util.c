@@ -533,7 +533,7 @@ int synx_util_activate(struct synx_coredata *synx_obj)
 		return -SYNX_INVALID;
 
 	/* move synx to ACTIVE state and register cb for merged object */
-	(void)(synx_obj->fence);
+	dma_fence_enable_signaling(synx_obj->fence);
 	return 0;
 }
 
