@@ -8,6 +8,7 @@
 #include <linux/hex.h>
 #include <linux/hardirq.h>
 #include <linux/hrtimer_bases.h>
+#include <linux/device/devres.h>
 #include <linux/gpio.h>
 #include <linux/gpio/consumer.h>
 
@@ -63,7 +64,7 @@ static inline void gpio_set_value_cansleep(unsigned int gpio, int value)
 {
 	struct gpio_desc *desc = gpio_to_desc(gpio);
 	if (desc)
-		gpiod_set_value_cansleep(desc, value);
+		gpiod_set_raw_value_cansleep(desc, value);
 }
 static inline int devm_gpio_request(struct device *dev, unsigned int gpio, const char *label) { return 0; }
 static inline int devm_gpio_request_one(struct device *dev, unsigned int gpio, unsigned long flags, const char *label)
@@ -103,20 +104,42 @@ static inline void gpio_set_value_cansleep(unsigned int gpio, int value)
 {
 	struct gpio_desc *desc = gpio_to_desc(gpio);
 	if (desc)
-		gpiod_set_value_cansleep(desc, value);
+		gpiod_set_raw_value_cansleep(desc, value);
+}
+static inline void __compat_73_devm_gpio_release(void *gpio)
+{
+	gpio_free((unsigned int)(unsigned long)gpio);
 }
 static inline int devm_gpio_request(struct device *dev, unsigned int gpio, const char *label)
 {
-	return 0;
+	int rc = gpio_request(gpio, label);
+
+	if (rc)
+		return rc;
+
+	return devm_add_action_or_reset(dev, __compat_73_devm_gpio_release,
+					(void *)(unsigned long)gpio);
 }
 static inline int gpio_request_array(const struct gpio *array, size_t num)
 {
 	size_t i;
-	for (i = 0; i < num; i++)
-		gpio_request_one(array[i].gpio, array[i].flags, array[i].label);
+	int err;
+
+	for (i = 0; i < num; i++) {
+		err = gpio_request_one(array[i].gpio, array[i].flags, array[i].label);
+		if (err) {
+			while (i--)
+				gpio_free(array[i].gpio);
+			return err;
+		}
+	}
 	return 0;
 }
-static inline void gpio_free_array(const struct gpio *array, size_t num) {}
+static inline void gpio_free_array(const struct gpio *array, size_t num)
+{
+	while (num--)
+		gpio_free(array[num].gpio);
+}
 #endif
 
 #endif /* !__ASSEMBLY__ */
