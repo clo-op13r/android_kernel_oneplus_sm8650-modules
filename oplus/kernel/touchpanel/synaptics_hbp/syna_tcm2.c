@@ -3734,7 +3734,7 @@ static int syna_dev_probe(struct platform_device *pdev)
 				PANEL_EVENT_NOTIFIER_CLIENT_PRIMARY_TOUCH, tcm->active_panel,
 				&ts_panel_notifier_callback, tcm);
 
-		if (!cookie) {
+		if (IS_ERR_OR_NULL(cookie)) {
 			LOGE("Unable to register fb_notifier\n");
 			goto err_create_cdev;
 		}
@@ -3849,6 +3849,7 @@ static int syna_dev_remove(struct platform_device *pdev)
 	if (!tcm) {
 		LOGW("Invalid handle to remove\n");
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0))
+		return;
 #else
 		return 0;
 #endif

@@ -238,9 +238,9 @@ static int hbp_device_dt_parse(struct hbp_core *hbp, struct hbp_device *hbp_dev)
 	/*for interrupts*/
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0))
 	hbp_dev->hw.irq_gpio = of_get_named_gpio(np, "irq-gpio", 0);
-	if (!hbp_dev->hw.irq_gpio) {
+	if (hbp_dev->hw.irq_gpio < 0) {
 		hbp_err("Failed to get irq gpio\n");
-		return -ENODEV;
+		return hbp_dev->hw.irq_gpio;
 	}
 	ret = of_property_read_u32_array(np, "irq-gpio", buf, 3);
 	if (ret) {
